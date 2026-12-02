@@ -3,28 +3,28 @@
  * ========================================================= */
 const CONFIG = {
   // tela preta inicial
-  intro: "tenho uma coisinha pra você...",
+  intro: "fiz um negócio",
 
   // carta
   letter: {
-    greeting: "Oi, você,",
+    greeting: "Oii Stef!",
     paragraphs: [
-      "Escrevi essa cartinha só pra te lembrar do quanto você é especial pra mim.",
-      "Obrigado por cada risada, cada conversa boba e cada momento que a gente divide.",
-      "Espero que seu dia seja tão bonito quanto você deixa os meus.",
+      "Essa cartinha você não vai conseguir guardar atrás da capinha, mas fica com o coração de origami por enquanto...",
+      "Só quero te desejar uma boa recuperação, que você coma muito sorvete, veja muita série e descanse, sem dor (eu espero) ;)",
+      "E falar pra você voltar logo por favor, não tenho mais companhia na minha motinho e também to com saudade <3",
     ],
-    signature: "com carinho, eu",
+    signature: "- da sua companhia favorita",
   },
 
-  // botão discreto que aparece depois da carta
-  oneMoreLabel: "ah, e mais uma coisa...",
+  // botão que aparece depois da carta
+  oneMoreLabel: "e mais uma coisa...",
   oneMoreDelayMs: 3000,
 
   // frase depois do "mais uma coisa"
-  extra: "como eu não sei te dar flores de verdade, fiz essas aqui:",
+  extra: "como eu não posso mandar flores pra sua casa...",
 
-  // legenda que aparece embaixo do buquê (deixe "" para nenhuma)
-  bouquetCaption: "pra você ♡",
+  // legenda embaixo do buquê (\n quebra a linha; "" = nenhuma)
+  bouquetCaption: "de: Marcela\npara: Stefanne",
 };
 
 /* =========================================================
@@ -147,171 +147,241 @@ $("one-more").addEventListener("click", (e) => {
 });
 
 /* =========================================================
- *  buquê ASCII
+ *  buquê ASCII 3D (girando)
  * ========================================================= */
 const Bouquet = (() => {
-  const COLS = 72;
-  const ROWS = 58;
+  const COLS = 76;
+  const ROWS = 60;
   const ASP = 1.8; // altura da célula / largura da célula
+  const BX = COLS / 2; // eixo de rotação
+  const BY = 42; // onde os caules se juntam
+  const WT = 36; // topo do embrulho
+  const WB = 52; // fundo do embrulho
+  const SPIN = (2 * Math.PI) / 14; // uma volta a cada 14s
   const GLYPHS = "!@#$%&*+=-~:;/\\|<>?";
+  const PETAL = ["=", "=", "-", "~", "*", "="];
+  const GREENS = ["#7cfc00", "#9be22d", "#b4f03c", "#6bd425"];
+  const PALETTES = [
+    { cols: ["#f4f4ff", "#ffffff", "#d9c8ff"], center: "#ffd23f" },
+    { cols: ["#ff3fa4", "#ff7cc4", "#ffc2e2"], center: "#ffe066" },
+    { cols: ["#ff2e2e", "#ff5a4a", "#ff9a7a"], center: "#ffd23f" },
+    { cols: ["#ff8fc8", "#ffb3d9", "#ffe0ef"], center: "#ff3fa4" },
+    { cols: ["#ff9f1c", "#ffbf3f", "#ffe066"], center: "#ff5e00" },
+    { cols: ["#ffd60a", "#ffe45c", "#fff3a8"], center: "#ff7b00" },
+    { cols: ["#ff4f3f", "#ff7a5c", "#ffb199"], center: "#ffd23f" },
+    { cols: ["#b36bff", "#cb94ff", "#e6ccff"], center: "#ffffff" },
+  ];
 
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  // número pseudo-aleatório estável (mesma célula = mesmo caractere em todo frame)
+  const hash = (a, b, c) => {
+    let h = (a * 374761393 + b * 668265263 + c * 1440662683) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const hpick = (arr, r) => arr[Math.floor(r * arr.length)];
 
-  function build() {
+  // ---------- modelo 3D (criado uma vez) ----------
+  let flowers = [];
+  let leaves = [];
+  let fillers = [];
+
+  function model() {
+    flowers = [];
+    const add = (r, ang, hy, R) =>
+      flowers.push({
+        hx: r * Math.cos(ang),
+        hz: r * Math.sin(ang),
+        hy,
+        R,
+        n: Math.random() < 0.5 ? 5 : 6,
+        rot: rnd(0, 6.28),
+        pal: pick(PALETTES),
+        stemColor: pick(GREENS),
+      });
+    add(0, 0, 7, 8);
+    for (let k = 0; k < 6; k++) add(11 + rnd(-1, 1), (k * Math.PI) / 3 + rnd(-0.2, 0.2), 12 + rnd(-1, 1), 7);
+    for (let k = 0; k < 9; k++) add(21 + rnd(-1, 1), (k * 2 * Math.PI) / 9 + 0.3 + rnd(-0.15, 0.15), 19 + rnd(-1.5, 1.5), 7);
+    for (let k = 0; k < 7; k++) add(15 + rnd(-1, 1), (k * 2 * Math.PI) / 7 + 0.6, 26 + rnd(-1, 1), 5.5);
+    flowers.forEach((f, i) => (f.t0 = 2.0 + i * 0.07));
+
+    leaves = [];
+    for (let k = 0; k < 9; k++) {
+      const ang = (k * 2 * Math.PI) / 9 + rnd(-0.2, 0.2);
+      const L = rnd(14, 19);
+      leaves.push({
+        by: rnd(31, 37),
+        vx: L * Math.cos(ang),
+        vz: L * Math.sin(ang),
+        vy: -rnd(3, 11), // em unidades com aspecto corrigido (negativo = sobe)
+        w: rnd(3.5, 5),
+        color: pick(GREENS),
+      });
+    }
+
+    fillers = [];
+    for (let k = 0; k < 90; k++) {
+      const ang = rnd(0, 6.28);
+      const r = rnd(4, 27);
+      fillers.push({
+        hx: r * Math.cos(ang),
+        hz: r * Math.sin(ang),
+        hy: rnd(2, 30),
+        ch: pick(["*", ".", "+", "o"]),
+        color: pick(["#ffffff", "#f0e8ff", "#fff3fa"]),
+        t: rnd(3.4, 4.8),
+      });
+    }
+  }
+
+  // ---------- rasteriza o frame atual numa grade de caracteres ----------
+  function raster(theta) {
     const cells = new Map();
-    const put = (x, y, ch, color, t, layer) => {
+    const cos = Math.cos(theta);
+    const sin = Math.sin(theta);
+    const proj = (x, z) => [x * cos - z * sin, x * sin + z * cos];
+
+    const put = (x, y, ch, color, t, layer, phase, dim = 1) => {
       x = Math.round(x);
       y = Math.round(y);
       if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return;
       const k = y * COLS + x;
       const ex = cells.get(k);
       if (ex && ex.layer > layer) return;
-      cells.set(k, { x, y, ch, color, t: t + rnd(0, 0.12), layer, phase: rnd(0, 6.28) });
+      cells.set(k, { x, y, ch, color, t, layer, phase, dim });
     };
+    const dimOf = (z) => 0.55 + 0.45 * Math.min(1, Math.max(0, (z + 24) / 48));
 
-    const GREENS = ["#7cfc00", "#9be22d", "#b4f03c", "#6bd425"];
-    const BX = 36; // onde os caules se juntam
-    const BY = 41;
-
-    // flores (y menor = mais alto). As de baixo ficam na frente.
-    const flowers = [
-      { x: 37, y: 7, R: 9, n: 6, rot: 0.2, cols: ["#f4f4ff", "#ffffff", "#d9c8ff"], center: "#ffd23f" },
-      { x: 25, y: 11, R: 9, n: 5, rot: 0.6, cols: ["#ff3fa4", "#ff7cc4", "#ffc2e2"], center: "#ffe066" },
-      { x: 50, y: 12, R: 9, n: 5, rot: 0.1, cols: ["#ff2e2e", "#ff5a4a", "#ff9a7a"], center: "#ffd23f" },
-      { x: 36, y: 18, R: 7, n: 6, rot: 0.9, cols: ["#ff8fc8", "#ffb3d9", "#ffe0ef"], center: "#ff3fa4" },
-      { x: 13, y: 20, R: 8, n: 5, rot: 0.3, cols: ["#ff9f1c", "#ffbf3f", "#ffe066"], center: "#ff5e00" },
-      { x: 60, y: 21, R: 8, n: 5, rot: 0.8, cols: ["#ffd60a", "#ffe45c", "#fff3a8"], center: "#ff7b00" },
-      { x: 25, y: 25, R: 7, n: 5, rot: 0.4, cols: ["#ff4f3f", "#ff7a5c", "#ffb199"], center: "#ffd23f" },
-      { x: 47, y: 25, R: 7, n: 6, rot: 0.0, cols: ["#b36bff", "#cb94ff", "#e6ccff"], center: "#fff" },
-    ];
-
-    // caules (curvas de bézier da base até cada flor)
+    // caules
     flowers.forEach((f, i) => {
-      const x0 = BX + (i - (flowers.length - 1) / 2) * 0.8;
+      const [px, pz] = proj(f.hx, f.hz);
+      const x0 = BX + (i % 7) * 0.6 - 1.8;
       const y0 = ROWS - 1;
-      const p1x = BX + (f.x - BX) * 0.12;
-      const p1y = BY;
-      const color = pick(GREENS);
-      for (let s = 0; s <= 1; s += 0.004) {
+      const x2 = BX + px;
+      const y2 = f.hy;
+      const p1x = BX + px * 0.12;
+      for (let s = 0; s <= 1; s += 0.005) {
         const u = 1 - s;
-        const x = u * u * x0 + 2 * u * s * p1x + s * s * f.x;
-        const y = u * u * y0 + 2 * u * s * p1y + s * s * f.y;
-        const dx = 2 * u * (p1x - x0) + 2 * s * (f.x - p1x);
-        const dy = (2 * u * (p1y - y0) + 2 * s * (f.y - p1y)) * ASP;
+        const x = u * u * x0 + 2 * u * s * p1x + s * s * x2;
+        const y = u * u * y0 + 2 * u * s * BY + s * s * y2;
+        const dx = 2 * u * (p1x - x0) + 2 * s * (x2 - p1x);
+        const dy = (2 * u * (BY - y0) + 2 * s * (y2 - BY)) * ASP;
         let ch;
         if (Math.abs(dx) < 0.35 * Math.abs(dy)) ch = "|";
         else if (Math.abs(dy) < 0.35 * Math.abs(dx)) ch = "-";
         else ch = dx * dy < 0 ? "/" : "\\";
-        put(x, y, ch, color, 0.2 + s * 1.8, 1);
+        put(x, y, ch, f.stemColor, 0.2 + s * 1.8, -100 + pz, i, dimOf(pz));
       }
     });
 
     // folhas
-    const leaves = [
-      { bx: 31, by: 33, len: 17, w: 5, a: 195 },
-      { bx: 41, by: 33, len: 17, w: 5, a: -15 },
-      { bx: 33, by: 29, len: 11, w: 3.6, a: 218 },
-      { bx: 39, by: 29, len: 11, w: 3.6, a: -38 },
-      { bx: 33, by: 37, len: 12, w: 3.4, a: 172 },
-      { bx: 39, by: 37, len: 12, w: 3.4, a: 8 },
-    ];
-    for (const l of leaves) {
-      const a = (l.a * Math.PI) / 180;
-      const c = Math.cos(a);
-      const s = Math.sin(a);
-      const color = pick(GREENS);
-      for (let y = Math.floor(l.by - l.len / ASP - 1); y <= l.by + l.len / ASP + 1; y++) {
-        for (let x = Math.floor(l.bx - l.len - 1); x <= l.bx + l.len + 1; x++) {
-          const dx = x - l.bx;
+    leaves.forEach((l, li) => {
+      const [vx, vz] = proj(l.vx, l.vz);
+      const len = Math.hypot(vx, l.vy);
+      if (len < 2) return;
+      const c = vx / len;
+      const s = l.vy / len;
+      const dim = dimOf(vz);
+      for (let y = Math.floor(l.by - len / ASP - 2); y <= l.by + len / ASP + 2; y++) {
+        for (let x = Math.floor(BX - len - 2); x <= BX + len + 2; x++) {
+          const dx = x - BX;
           const dy = (y - l.by) * ASP;
           const u = dx * c + dy * s;
           const v = -dx * s + dy * c;
-          if (u < 0 || u > l.len) continue;
-          const hw = l.w * Math.sin(Math.PI * Math.pow(u / l.len, 0.75));
+          if (u < 0 || u > len) continue;
+          const hw = l.w * Math.sin(Math.PI * Math.pow(u / len, 0.75));
           if (Math.abs(v) > hw) continue;
           const mid = Math.abs(v) < 0.9;
-          put(x, y, mid ? "~" : pick(["=", "=", "-"]), mid ? "#d4ff7a" : color, 1.2 + (u / l.len) * 0.9, 2);
-        }
-      }
-    }
-
-    // flores
-    flowers.forEach((f, i) => {
-      const t0 = 2.0 + i * 0.12;
-      for (let y = Math.floor(f.y - f.R / ASP - 1); y <= f.y + f.R / ASP + 1; y++) {
-        for (let x = Math.floor(f.x - f.R - 1); x <= f.x + f.R + 1; x++) {
-          const dx = x - f.x;
-          const dy = (y - f.y) * ASP;
-          const d = Math.hypot(dx, dy);
-          const th = Math.atan2(dy, dx) + f.rot;
-          const r = f.R * (0.6 + 0.4 * Math.abs(Math.cos((f.n * th) / 2)));
-          if (d > r) continue;
-          const fr = d / r;
-          let color;
-          let ch;
-          if (fr < 0.22) {
-            color = f.center;
-            ch = pick(["@", "#", "%"]);
-          } else {
-            color = fr < 0.55 ? f.cols[1] : f.cols[0];
-            if (Math.random() < 0.12) color = f.cols[2];
-            ch = pick(["=", "=", "-", "~", "*"]);
-          }
-          put(x, y, ch, color, t0 + fr * 1.0, 3 + i * 0.01);
+          const r = hash(li, Math.round(u), Math.round(v));
+          put(x, y, mid ? "~" : hpick(["=", "=", "-"], r), mid ? "#d4ff7a" : l.color,
+            1.2 + (u / len) * 0.9 + r * 0.1, vz * 0.5, r * 6.28, dim);
         }
       }
     });
 
-    // mosquitinhos (pontinhos brancos)
-    for (let i = 0; i < 45; i++) {
-      const x = rnd(6, 66);
-      const y = rnd(2, 32);
-      if (cells.has(Math.round(y) * COLS + Math.round(x))) continue;
-      put(x, y, pick(["*", ".", "+", "o"]), pick(["#ffffff", "#f0e8ff", "#fff3fa"]), rnd(3.4, 4.6), 2.5);
-    }
+    // mosquitinhos
+    fillers.forEach((p) => {
+      const [px, pz] = proj(p.hx, p.hz);
+      put(BX + px, p.hy, p.ch, p.color, p.t, pz - 1, p.t * 3, dimOf(pz));
+    });
 
-    // papel de embrulho
-    const WT = 35;
-    const WB = 51;
+    // flores (de frente para a câmera, giram um pouco no próprio eixo)
+    flowers.forEach((f, i) => {
+      const [px, pz] = proj(f.hx, f.hz);
+      const sc = 1 + pz / 90; // perspectiva
+      const R = f.R * sc;
+      const cx = BX + px;
+      const cy = f.hy;
+      const dim = dimOf(pz);
+      for (let y = Math.floor(cy - R / ASP - 1); y <= cy + R / ASP + 1; y++) {
+        for (let x = Math.floor(cx - R - 1); x <= cx + R + 1; x++) {
+          const dx = x - cx;
+          const dy = (y - cy) * ASP;
+          const d = Math.hypot(dx, dy);
+          const th = Math.atan2(dy, dx) + f.rot + theta * 0.4;
+          const r = R * (0.6 + 0.4 * Math.abs(Math.cos((f.n * th) / 2)));
+          if (d > r) continue;
+          const fr = d / r;
+          const h = hash(i, Math.round(dx / sc), Math.round(dy / sc));
+          let color;
+          let ch;
+          if (fr < 0.22) {
+            color = f.pal.center;
+            ch = hpick(["@", "#", "%"], h);
+          } else {
+            color = h < 0.12 ? f.pal.cols[2] : fr < 0.55 ? f.pal.cols[1] : f.pal.cols[0];
+            ch = hpick(PETAL, h);
+          }
+          put(x, y, ch, color, f.t0 + fr * 1.0 + h * 0.1, pz + 1, h * 6.28, dim);
+        }
+      }
+    });
+
+    // embrulho (cone com listras que giram junto)
     for (let y = WT; y <= WB; y++) {
       const p = (y - WT) / (WB - WT);
-      const hw = 17 * (1 - p) + 3.5 * p;
+      const hw = 18 * (1 - p) + 3.5 * p;
+      const t = 2.4 + (1 - p) * 0.6;
       for (let x = Math.ceil(BX - hw); x <= Math.floor(BX + hw); x++) {
-        if (y === WT && x % 4 === 0) continue; // borda recortada
-        const t = 2.4 + (1 - p) * 0.6;
-        if (x - (BX - hw) < 1) put(x, y, "\\", "#ffffff", t, 4);
-        else if (BX + hw - x < 1) put(x, y, "/", "#ffffff", t, 4);
+        if (y === WT && x % 4 === 0) continue;
+        if (x - (BX - hw) < 1) put(x, y, "\\", "#ffffff", t, 1000, x);
+        else if (BX + hw - x < 1) put(x, y, "/", "#ffffff", t, 1000, x);
         else {
-          const stripe = Math.floor((x - BX + (y - WT) * 0.8) / 3) % 2 === 0;
-          put(x, y, pick(["=", "=", ":", "-"]), stripe ? "#ff5fa2" : "#f5f5f5", t, 4);
+          const phi = Math.asin(Math.max(-1, Math.min(1, (x - BX) / hw)));
+          const band = Math.floor(((phi - theta) * 6) / Math.PI + (y - WT) * 0.35);
+          const stripe = ((band % 2) + 2) % 2 === 0;
+          put(x, y, hpick(["=", "=", ":", "-"], hash(band, y, 7)), stripe ? "#ff5fa2" : "#f5f5f5", t, 1000, x);
         }
       }
     }
 
-    // fita + laço
-    const RY = 45;
+    // fita + laço (o laço dá a volta junto com o buquê)
+    const RY = 46;
     const rp = (RY - WT) / (WB - WT);
-    const rhw = 17 * (1 - rp) + 3.5 * rp;
-    for (let x = Math.ceil(BX - rhw); x <= Math.floor(BX + rhw); x++) put(x, RY, "=", "#ff2e63", 3.2, 5);
-    const bow = [
-      [-3, -1, "("], [-2, -1, "o"], [2, -1, "o"], [3, -1, ")"],
-      [-1, 0, "<"], [0, 0, "@"], [1, 0, ">"],
-      [-2, 1, "/"], [2, 1, "\\"], [-3, 2, "/"], [3, 2, "\\"],
-    ];
-    for (const [dx, dy, ch] of bow) put(BX + dx, RY + dy, ch, "#ff2e63", 3.4, 6);
+    const rhw = 18 * (1 - rp) + 3.5 * rp;
+    for (let x = Math.ceil(BX - rhw); x <= Math.floor(BX + rhw); x++) put(x, RY, "=", "#ff2e63", 3.2, 1001, x);
+    if (cos > 0) {
+      const bx = BX - rhw * 0.85 * sin;
+      const bow = [
+        [-3, -1, "("], [-2, -1, "o"], [2, -1, "o"], [3, -1, ")"],
+        [-1, 0, "<"], [0, 0, "@"], [1, 0, ">"],
+        [-2, 1, "/"], [2, 1, "\\"], [-3, 2, "/"], [3, 2, "\\"],
+      ];
+      for (const [dx, dy, ch] of bow) put(bx + dx * (0.4 + 0.6 * cos), RY + dy, ch, "#ff2e63", 3.4, 1002, 0);
+    }
 
-    return [...cells.values()].sort((a, b) => a.t - b.t);
+    return cells;
   }
 
+  // ---------- desenho ----------
   const canvas = $("bouquet");
   const glow = $("glow");
   const ctx = canvas.getContext("2d");
   const gctx = glow.getContext("2d");
-  let cells = [];
   let sparks = [];
   let startTs = 0;
-  let endT = 0;
+  const END_T = 5.6;
   let running = false;
   let W, H, cw, chh, ox, oy;
 
@@ -324,10 +394,10 @@ const Bouquet = (() => {
       c.height = H * dpr;
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cw = Math.min((W * 0.94) / COLS, (H * 0.84) / (ROWS * ASP));
+    cw = Math.min((W * 0.96) / COLS, (H * 0.74) / (ROWS * ASP));
     chh = cw * ASP;
     ox = (W - cw * COLS) / 2;
-    oy = (H - chh * ROWS) / 2 - H * 0.03;
+    oy = Math.max(8, (H - chh * ROWS) / 2 - H * 0.07);
     ctx.font = `800 ${Math.max(6, chh * 0.9)}px "JetBrains Mono", monospace`;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
@@ -336,12 +406,13 @@ const Bouquet = (() => {
   function frame(ts) {
     if (!startTs) startTs = ts;
     const t = (ts - startTs) / 1000;
+    const cells = raster(t * SPIN);
     ctx.clearRect(0, 0, W, H);
 
-    for (const c of cells) {
-      if (t < c.t) break; // ordenado por t
+    for (const c of cells.values()) {
+      if (t < c.t) continue;
       const age = t - c.t;
-      const a = Math.min(1, age / 0.35) * (0.8 + 0.2 * Math.sin(t * 1.7 + c.phase));
+      const a = Math.min(1, age / 0.35) * (0.8 + 0.2 * Math.sin(t * 1.7 + c.phase)) * c.dim;
       const ch = age < 0.3 ? GLYPHS[(Math.random() * GLYPHS.length) | 0] : c.ch;
       ctx.globalAlpha = a;
       ctx.fillStyle = c.color;
@@ -349,10 +420,10 @@ const Bouquet = (() => {
     }
 
     // brilhinhos subindo
-    if (t > 3 && Math.random() < 0.15) {
+    if (t > 3 && Math.random() < 0.18) {
       sparks.push({
-        x: rnd(8, 64),
-        y: rnd(10, 40),
+        x: rnd(8, COLS - 8),
+        y: rnd(8, 40),
         vy: rnd(-1.2, -0.4),
         vx: rnd(-0.3, 0.3),
         life: 0,
@@ -371,19 +442,17 @@ const Bouquet = (() => {
     }
     ctx.globalAlpha = 1;
 
-    // brilho (cópia borrada atrás)
     gctx.clearRect(0, 0, glow.width, glow.height);
     gctx.drawImage(canvas, 0, 0);
 
-    if (t > endT && CONFIG.bouquetCaption) $("caption").classList.add("show");
+    if (t > END_T && CONFIG.bouquetCaption) $("caption").classList.add("show");
 
     requestAnimationFrame(frame);
   }
 
   function start() {
-    cells = build();
+    model();
     sparks = [];
-    endT = cells[cells.length - 1].t + 0.8;
     startTs = 0;
     $("caption").textContent = CONFIG.bouquetCaption;
     $("caption").classList.remove("show");
