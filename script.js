@@ -74,7 +74,7 @@ async function startIntro() {
 function goEnvelope() {
   stage = "envelope";
   show("envelope-scene");
-  setTimeout(() => $("envelope-hint").classList.add("show"), 1200);
+  setTimeout(() => stage === "envelope" && $("envelope-hint").classList.add("show"), 1200);
 }
 
 function openEnvelope() {
@@ -82,7 +82,32 @@ function openEnvelope() {
   stage = "opening";
   $("envelope-hint").classList.remove("show");
   $("envelope").classList.add("open");
-  setTimeout(goLetter, 1700);
+  setTimeout(heartBurst, 350);
+  setTimeout(goLetter, 1500);
+}
+
+// coraçõezinhos que escapam do envelope ao abrir
+function heartBurst() {
+  const r = $("envelope").getBoundingClientRect();
+  for (let i = 0; i < 14; i++) {
+    const h = document.createElement("span");
+    h.className = "float-heart";
+    h.textContent = "♥";
+    h.style.left = r.left + r.width * (0.3 + Math.random() * 0.4) + "px";
+    h.style.top = r.top + r.height * 0.35 + "px";
+    h.style.fontSize = 10 + Math.random() * 14 + "px";
+    document.body.appendChild(h);
+    const dx = (Math.random() - 0.5) * 220;
+    const dy = -120 - Math.random() * 200;
+    h.animate(
+      [
+        { transform: "translate(0,0) scale(0.4)", opacity: 0 },
+        { opacity: 1, offset: 0.2 },
+        { transform: `translate(${dx}px, ${dy}px) scale(1) rotate(${dx / 6}deg)`, opacity: 0 },
+      ],
+      { duration: 1600 + Math.random() * 900, delay: Math.random() * 300, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" }
+    ).onfinish = () => h.remove();
+  }
 }
 
 function buildLetter() {
@@ -97,7 +122,14 @@ function buildLetter() {
   for (const [cls, txt] of parts) {
     const p = document.createElement("p");
     if (cls) p.className = cls;
-    p.textContent = txt;
+    // cada palavra vira um <span> para aparecer uma de cada vez
+    txt.split(" ").forEach((word, i) => {
+      const w = document.createElement("span");
+      w.className = "w";
+      w.textContent = word;
+      w.style.transitionDelay = i * 55 + "ms";
+      p.append(w, " ");
+    });
     el.appendChild(p);
   }
 }
@@ -105,11 +137,37 @@ function buildLetter() {
 async function goLetter() {
   stage = "letter";
   buildLetter();
-  show("letter-scene");
-  await wait(900);
-  for (const p of $("letter").querySelectorAll("p")) {
+
+  // a carta grande "sai" exatamente de onde está a cartinha dentro do envelope
+  const from = document.querySelector(".env-letter").getBoundingClientRect();
+  const scene = $("letter-scene");
+  const letter = $("letter");
+  scene.classList.add("instant", "active");
+  const to = letter.getBoundingClientRect();
+  const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+  const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+  const sx = from.width / to.width;
+  const sy = from.height / to.height;
+
+  $("envelope").classList.add("away");
+  setTimeout(() => $("envelope-scene").classList.remove("active"), 900);
+
+  letter.animate(
+    [
+      { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+      { transform: `translate(${dx * 0.4}px, ${dy * 0.4 - 30}px) scale(${(sx + 1) / 2}) rotate(-3deg)`, offset: 0.45 },
+      { transform: "translate(0, 0) scale(1.02) rotate(0.6deg)", offset: 0.8 },
+      { transform: "none" },
+    ],
+    { duration: 1300, easing: "cubic-bezier(.25,.8,.25,1)" }
+  );
+  await wait(1300);
+  scene.classList.remove("instant");
+
+  await wait(250);
+  for (const p of letter.querySelectorAll("p")) {
     p.classList.add("show");
-    await wait(650);
+    await wait(p.querySelectorAll(".w").length * 55 + 350);
   }
   await wait(CONFIG.oneMoreDelayMs);
   $("one-more").classList.add("show");
