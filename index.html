@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>pra você</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=JetBrains+Mono:wght@500;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="app">
+    <!-- 1. frase inicial no fundo preto -->
+    <section id="intro" class="scene active">
+      <p class="phrase" id="intro-text"></p>
+      <p class="hint" id="intro-hint">toque para continuar</p>
+    </section>
+
+    <!-- 2. envelope -->
+    <section id="envelope-scene" class="scene">
+      <div class="envelope" id="envelope" role="button" aria-label="abrir carta">
+        <div class="env-back"></div>
+        <div class="env-letter"></div>
+        <div class="env-front"></div>
+        <div class="env-flap"></div>
+        <div class="env-seal">♥</div>
+      </div>
+      <p class="hint" id="envelope-hint">toque para abrir</p>
+    </section>
+
+    <!-- 3. carta aberta -->
+    <section id="letter-scene" class="scene">
+      <article class="letter" id="letter"></article>
+      <button class="one-more" id="one-more" type="button"></button>
+    </section>
+
+    <!-- 4. frase extra -->
+    <section id="extra" class="scene">
+      <p class="phrase" id="extra-text"></p>
+      <p class="hint" id="extra-hint">toque na tela</p>
+    </section>
+
+    <!-- 5. buquê -->
+    <section id="bouquet-scene" class="scene">
+      <canvas id="glow"></canvas>
+      <canvas id="bouquet"></canvas>
+      <p class="caption" id="caption"></p>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
