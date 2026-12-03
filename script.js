@@ -11,7 +11,7 @@ const CONFIG = {
     paragraphs: [
       "Essa cartinha você não vai conseguir guardar atrás da capinha, mas fica com o coração de origami por enquanto...",
       "Só quero te desejar uma boa recuperação, que você coma muito sorvete, veja muita série e descanse, sem dor (eu espero) :)",
-      "E falar pra você voltar logo, não tenho mais companhia na minha motinho e to com saudade <3",
+      "E falar pra você voltar logo, não tenho mais companhia na motinho e to com saudades <3",
     ],
     signature: "- da sua companhia favorita",
   },
