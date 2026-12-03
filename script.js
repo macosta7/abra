@@ -10,8 +10,8 @@ const CONFIG = {
     greeting: "Oii Stef!",
     paragraphs: [
       "Essa cartinha você não vai conseguir guardar atrás da capinha, mas fica com o coração de origami por enquanto...",
-      "Só quero te desejar uma boa recuperação, que você coma muito sorvete, veja muita série e descanse, sem dor (eu espero) ;)",
-      "E falar pra você voltar logo por favor, não tenho mais companhia na minha motinho e também to com saudade <3",
+      "Só quero te desejar uma boa recuperação, que você coma muito sorvete, veja muita série e descanse, sem dor (eu espero) :)",
+      "E falar pra você voltar logo, não tenho mais companhia na minha motinho e to com saudade <3",
     ],
     signature: "- da sua companhia favorita",
   },
@@ -82,32 +82,7 @@ function openEnvelope() {
   stage = "opening";
   $("envelope-hint").classList.remove("show");
   $("envelope").classList.add("open");
-  setTimeout(heartBurst, 350);
   setTimeout(goLetter, 1500);
-}
-
-// coraçõezinhos que escapam do envelope ao abrir
-function heartBurst() {
-  const r = $("envelope").getBoundingClientRect();
-  for (let i = 0; i < 14; i++) {
-    const h = document.createElement("span");
-    h.className = "float-heart";
-    h.textContent = "♥";
-    h.style.left = r.left + r.width * (0.3 + Math.random() * 0.4) + "px";
-    h.style.top = r.top + r.height * 0.35 + "px";
-    h.style.fontSize = 10 + Math.random() * 14 + "px";
-    document.body.appendChild(h);
-    const dx = (Math.random() - 0.5) * 220;
-    const dy = -120 - Math.random() * 200;
-    h.animate(
-      [
-        { transform: "translate(0,0) scale(0.4)", opacity: 0 },
-        { opacity: 1, offset: 0.2 },
-        { transform: `translate(${dx}px, ${dy}px) scale(1) rotate(${dx / 6}deg)`, opacity: 0 },
-      ],
-      { duration: 1600 + Math.random() * 900, delay: Math.random() * 300, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" }
-    ).onfinish = () => h.remove();
-  }
 }
 
 function buildLetter() {
